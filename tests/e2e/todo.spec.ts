@@ -20,6 +20,12 @@ async function addTask(page: Page, raw: string) {
   await input.press("Enter");
 }
 
+test("本文の文字が細すぎない(既定フォントの太さがRegular以上)", async ({ page }) => {
+  await register(page);
+  const weight = await page.evaluate(() => getComputedStyle(document.body).fontWeight);
+  expect(Number(weight)).toBeGreaterThanOrEqual(400);
+});
+
 test("新規登録するとアプリに入り、空状態が表示される", async ({ page }) => {
   await register(page);
   await expect(page.getByText("まだタスクがありません。")).toBeVisible();
@@ -33,6 +39,17 @@ test("タスクを追加すると一覧に表示される", async ({ page }) => 
   await addTask(page, "牛乳を買う");
   await expect(page.getByText("牛乳を買う")).toBeVisible();
   await expect(page.getByText("まだタスクがありません。")).toBeHidden();
+});
+
+test("Enterキーだけでなく、追加ボタン(+)のクリックでもタスクを追加できる", async ({
+  page,
+}) => {
+  await register(page);
+  const input = page.getByPlaceholder(/タスクを追加/);
+  await input.fill("パンを買う");
+  await page.getByRole("button", { name: "タスクを追加" }).click();
+  await expect(page.getByText("パンを買う")).toBeVisible();
+  await expect(input).toHaveValue("");
 });
 
 test("タイトルの自動解析プレビューが表示され、解析結果で保存される", async ({
