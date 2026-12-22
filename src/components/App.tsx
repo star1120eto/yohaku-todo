@@ -618,7 +618,7 @@ export default function App() {
         <button
           onClick={toggleSidebar}
           aria-label="メニューを開く"
-          className="fixed top-3 left-3 z-40 p-2 rounded-lg bg-card/90 border border-line shadow-soft text-ink-soft hover:text-ink backdrop-blur"
+          className="fixed top-3 left-3 z-40 p-2 rounded-lg bg-card/90 border border-line shadow-soft text-ink-soft hover:text-ink backdrop-blur-sm"
         >
           <MenuIcon size={ICON_SIZE.xl} />
         </button>

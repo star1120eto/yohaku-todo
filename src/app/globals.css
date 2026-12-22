@@ -1,6 +1,64 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/* v4 の hover: はタッチ端末で発火しない。タップでフォルダ行のボタンを出せるよう v3 の挙動に戻す */
+@custom-variant hover (&:hover);
+
+/* v4 はボタンのカーソルが default になったため、v3 と同じ pointer にする */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@theme {
+  --color-paper: rgb(var(--c-paper));
+
+  --color-ink: rgb(var(--c-ink));
+  --color-ink-soft: rgb(var(--c-ink-soft));
+  --color-ink-faint: rgb(var(--c-ink-faint));
+
+  --color-line: rgb(var(--c-line));
+  --color-card: rgb(var(--c-card));
+  --color-field: rgb(var(--c-field));
+
+  --color-accent: rgb(var(--c-accent));
+  --color-accent-soft: rgb(var(--c-accent-soft));
+
+  --color-danger: rgb(var(--c-danger));
+  --color-satblue: rgb(var(--c-satblue));
+
+  --font-sans:
+    var(--font-noto), 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic',
+    Meiryo, system-ui, -apple-system, sans-serif;
+  --font-serif:
+    var(--font-mincho), 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
+
+  --shadow-soft:
+    0 1px 2px rgba(50, 45, 40, 0.04), 0 4px 16px rgba(50, 45, 40, 0.05);
+  --shadow-pop:
+    0 4px 12px rgba(50, 45, 40, 0.08), 0 12px 40px rgba(50, 45, 40, 0.12);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
 
 :root {
   --c-paper: 245 243 240;

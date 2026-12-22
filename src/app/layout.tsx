@@ -9,7 +9,7 @@ const sans = Noto_Sans_JP({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-sans",
+  variable: "--font-noto",
   preload: false,
 });
 
@@ -17,7 +17,7 @@ const serif = Zen_Old_Mincho({
   weight: ["400", "500", "600"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-serif",
+  variable: "--font-mincho",
   preload: false,
 });
 
