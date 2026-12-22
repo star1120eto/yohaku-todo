@@ -31,7 +31,7 @@ test.describe("サブタスク", () => {
     // 削除すると一覧から消える
     await dialog
       .locator("li", { hasText: "目次を作る" })
-      .getByRole("button", { name: "×" })
+      .getByRole("button", { name: "サブタスクを削除" })
       .click();
     await expect(dialog.getByText("目次を作る")).toBeHidden();
   });

@@ -31,10 +31,8 @@
   --color-satblue: rgb(var(--c-satblue));
 
   --font-sans:
-    var(--font-noto), 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic',
+    var(--font-zen-maru), 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic',
     Meiryo, system-ui, -apple-system, sans-serif;
-  --font-serif:
-    var(--font-mincho), 'Hiragino Mincho ProN', 'Yu Mincho', Georgia, serif;
 
   --shadow-soft:
     0 1px 2px rgba(50, 45, 40, 0.04), 0 4px 16px rgba(50, 45, 40, 0.05);

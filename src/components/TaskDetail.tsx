@@ -7,14 +7,7 @@ import { api } from "@/hooks/useData";
 import { Field, GhostButton, Modal, PrimaryButton, inputClass } from "./ui";
 import Calendar from "./Calendar";
 import { RichTextEditor, RichTextViewer } from "./RichTextEditor";
-import {
-  ArrowUpwardIcon,
-  AttachFileIcon,
-  EditIcon,
-  ICON_SIZE,
-  LocationIcon,
-  OpenInNewIcon,
-} from "./icons";
+import { ArrowUpwardIcon, AttachFileIcon, ChevronRightIcon, CloseIcon, EditIcon, ExpandMoreIcon, ICON_SIZE, IconText, LocationIcon, OpenInNewIcon } from "./icons";
 
 interface GeoResult {
   label: string;
@@ -742,9 +735,10 @@ export default function TaskDetail({
                     <button
                       type="button"
                       onClick={() => deleteSubtask(s)}
+                      aria-label="サブタスクを削除"
                       className="text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity"
                     >
-                      ×
+                      <CloseIcon size={ICON_SIZE.md} />
                     </button>
                   )}
                 </li>
@@ -848,9 +842,10 @@ export default function TaskDetail({
                   <button
                     type="button"
                     onClick={() => setCommentFiles((prev) => prev.filter((_, x) => x !== i))}
+                    aria-label="添付を取り消す"
                     className="ml-1 text-ink-faint hover:text-danger"
                   >
-                    ×
+                    <CloseIcon size={ICON_SIZE.md} />
                   </button>
                 </span>
               ))}
@@ -899,7 +894,7 @@ export default function TaskDetail({
           }}
           className="text-xs text-ink-faint hover:text-ink transition-colors"
         >
-          {showHistory ? "▾" : "▸"} 履歴
+          <IconText icon={showHistory ? ExpandMoreIcon : ChevronRightIcon} size={ICON_SIZE.md}>履歴</IconText>
         </button>
         {showHistory && (
           <ul className="mt-2 space-y-1.5">

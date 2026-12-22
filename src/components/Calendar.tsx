@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { WEEKDAY_JP, weekdayColor } from "@/lib/format";
 import { monthCells, sameDay } from "@/lib/calendar";
+import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE } from "./icons";
 
 export default function Calendar({
   value,
@@ -33,7 +34,7 @@ export default function Calendar({
           className="p-1 text-ink-soft hover:text-ink rounded-md"
           aria-label="前の月"
         >
-          ‹
+          <ChevronLeftIcon size={ICON_SIZE.xl} />
         </button>
         <span className="text-sm">
           {year}年 {month + 1}月
@@ -44,7 +45,7 @@ export default function Calendar({
           className="p-1 text-ink-soft hover:text-ink rounded-md"
           aria-label="次の月"
         >
-          ›
+          <ChevronRightIcon size={ICON_SIZE.xl} />
         </button>
       </div>
 

@@ -9,6 +9,7 @@ async function register(page: Page) {
   await page.getByRole("button", { name: "アカウントを作成" }).click();
   // ログイン後はプライベートワークスペースとコンポーザーが表示される
   await expect(page.getByPlaceholder(/タスクを追加/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "プライベート" })).toBeVisible();
   return email;
 }
 
@@ -18,6 +19,7 @@ async function addTask(page: Page, raw: string) {
   // 送信前に値が確定していることを確認する(負荷が高いと空のまま送信されることがあるため)
   await expect(input).toHaveValue(raw);
   await input.press("Enter");
+  await expect(input).toHaveValue("");
 }
 
 test("本文の文字が細すぎない(既定フォントの太さがRegular以上)", async ({ page }) => {
@@ -145,7 +147,7 @@ test("ワークスペースを作成して切り替えられる", async ({ page 
 
   await page.getByTitle("新規作成").click();
   await page.getByPlaceholder("チームA").fill("チームX");
-  await page.getByRole("button", { name: "作成" }).click();
+  await page.getByRole("button", { name: "作成", exact: true }).click();
 
   // 作成したワークスペースがサイドバーに現れ、選ぶと見出しが切り替わる
   const wsButton = page.getByRole("button", { name: "チームX" });
@@ -154,4 +156,22 @@ test("ワークスペースを作成して切り替えられる", async ({ page 
   await expect(
     page.getByRole("heading", { name: "チームX" })
   ).toBeVisible();
+});
+
+test("本文とロゴに丸ゴシック(Zen Maru Gothic)が使われる", async ({ page }) => {
+  await register(page);
+  const family = (el: Element) => getComputedStyle(el).fontFamily;
+  expect(await page.locator("body").evaluate(family)).toMatch(/Zen.?Maru/i);
+  expect(await page.getByRole("heading", { name: "よはく" }).evaluate(family)).toMatch(/Zen.?Maru/i);
+});
+
+test("サイドバーと表示切替のアイコンは Google Fonts Icons に統一されている", async ({ page }) => {
+  await register(page);
+  await page.getByRole("button", { name: "カレンダー" }).click();
+  for (const name of ["設定", "ふりかえり", "前の月", "次の月"]) {
+    await expect(page.getByRole("button", { name, exact: true }).locator("svg")).toHaveAttribute(
+      "viewBox",
+      "0 -960 960 960"
+    );
+  }
 });

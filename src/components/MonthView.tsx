@@ -5,6 +5,7 @@ import type { Task } from "@/lib/types";
 import { monthCells, sameDay } from "@/lib/calendar";
 import { WEEKDAY_JP, weekdayColor } from "@/lib/format";
 import { PriorityDot } from "./ui";
+import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE } from "./icons";
 
 export default function MonthView({
   tasks,
@@ -55,7 +56,7 @@ export default function MonthView({
           className="p-1 text-ink-soft hover:text-ink rounded-md"
           aria-label="前の月"
         >
-          ‹
+          <ChevronLeftIcon size={ICON_SIZE.xl} />
         </button>
         <div className="flex items-center gap-3">
           <span className="text-sm">
@@ -73,7 +74,7 @@ export default function MonthView({
           className="p-1 text-ink-soft hover:text-ink rounded-md"
           aria-label="次の月"
         >
-          ›
+          <ChevronRightIcon size={ICON_SIZE.xl} />
         </button>
       </div>
 

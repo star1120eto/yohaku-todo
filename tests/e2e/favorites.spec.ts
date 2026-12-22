@@ -7,6 +7,7 @@ async function register(page: Page) {
   await page.getByPlaceholder(/パスワード/).fill("password123");
   await page.getByRole("button", { name: "アカウントを作成" }).click();
   await expect(page.getByPlaceholder(/タスクを追加/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "プライベート" })).toBeVisible();
 }
 
 async function createFolder(page: Page, name: string) {

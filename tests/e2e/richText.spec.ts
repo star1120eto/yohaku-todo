@@ -8,6 +8,7 @@ async function register(page: Page) {
   await page.getByPlaceholder(/パスワード/).fill("password123");
   await page.getByRole("button", { name: "アカウントを作成" }).click();
   await expect(page.getByPlaceholder(/タスクを追加/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "プライベート" })).toBeVisible();
   return email;
 }
 
@@ -134,6 +135,7 @@ test("タグに似た語句を含むプレーンテキストのメモは、文�
 test("中身が空のコメントと、長すぎるメモはAPIで拒否される", async ({ page }) => {
   await register(page);
   await addTask(page, "入力チェック");
+  await expect(page.getByText("入力チェック")).toBeVisible();
   const workspaceId = (await (await page.request.get("/api/workspaces")).json())
     .workspaces[0].id;
   const tasks = await (

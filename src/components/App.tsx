@@ -34,16 +34,7 @@ import StatsDialog from "./StatsDialog";
 import Notifier from "./Notifier";
 import { applyTheme } from "@/lib/theme";
 import { Field, Modal, PrimaryButton, inputClass } from "./ui";
-import {
-  CalendarMonthIcon,
-  ChevronLeftIcon,
-  CloseIcon,
-  ICON_SIZE,
-  MenuIcon,
-  SearchIcon,
-  ViewKanbanIcon,
-  ViewListIcon,
-} from "./icons";
+import { AddIcon, CalendarMonthIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, ExpandMoreIcon, ICON_SIZE, IconText, MenuIcon, SearchIcon, ViewKanbanIcon, ViewListIcon } from "./icons";
 
 const WS_KEY = "yohaku:workspace";
 const SIDEBAR_KEY = "yohaku:sidebar";
@@ -356,7 +347,7 @@ export default function App() {
   if (isLoading) {
     return (
       <main className="min-h-dvh flex items-center justify-center">
-        <span className="font-serif text-lg tracking-[0.14em] text-ink-faint">よはく</span>
+        <span className="text-lg tracking-[0.14em] text-ink-faint">よはく</span>
       </main>
     );
   }
@@ -734,7 +725,7 @@ export default function App() {
                   onClick={() => setAddingSection(true)}
                   className="text-xs text-ink-faint hover:text-ink transition-colors"
                 >
-                  ＋ セクション
+                  <IconText icon={AddIcon} size={ICON_SIZE.md}>セクション</IconText>
                 </button>
               )}
               {!searchOpen && (
@@ -916,7 +907,9 @@ export default function App() {
                       onClick={() => setShowCompleted((v) => !v)}
                       className="text-xs text-ink-faint hover:text-ink transition-colors"
                     >
-                      {showCompleted ? "▾" : "▸"} 完了済み（{completed.length}）
+                      <IconText icon={showCompleted ? ExpandMoreIcon : ChevronRightIcon} size={ICON_SIZE.md}>
+                        完了済み（{completed.length}）
+                      </IconText>
                     </button>
                     {showCompleted && (
                       <ul className="mt-2">
@@ -1076,7 +1069,7 @@ function SectionBlock({
           className="text-ink-faint hover:text-ink opacity-0 group-hover:opacity-100 transition-opacity text-xs"
           title="タスクを追加"
         >
-          ＋
+          <AddIcon size={ICON_SIZE.md} />
         </button>
         {onDelete && (
           <button
@@ -1088,7 +1081,7 @@ function SectionBlock({
             className="text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity text-xs"
             title="削除"
           >
-            ×
+            <CloseIcon size={ICON_SIZE.md} />
           </button>
         )}
       </div>

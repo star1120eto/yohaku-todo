@@ -5,7 +5,7 @@ import type { Section, Task } from "@/lib/types";
 import type { TaskNode } from "@/lib/tree";
 import { formatDue, formatDuration, isOverdue } from "@/lib/format";
 import { PriorityDot, Tag } from "./ui";
-import { ICON_SIZE, IconText, ScheduleIcon } from "./icons";
+import { AddIcon, CloseIcon, ICON_SIZE, IconText, ScheduleIcon } from "./icons";
 
 export interface BoardGroup {
   section: Section | null;
@@ -125,8 +125,9 @@ function BoardColumn({
         <button
           onClick={() => setAdding(true)}
           className="text-ink-faint hover:text-ink opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+          aria-label="このセクションに追加"
         >
-          ＋
+          <AddIcon size={ICON_SIZE.md} />
         </button>
         {onDelete && (
           <button
@@ -136,8 +137,9 @@ function BoardColumn({
               }
             }}
             className="text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+            aria-label="削除"
           >
-            ×
+            <CloseIcon size={ICON_SIZE.md} />
           </button>
         )}
       </div>
@@ -176,7 +178,7 @@ function BoardColumn({
           onClick={() => setAdding(true)}
           className="w-full text-left text-xs text-ink-faint hover:text-ink px-1 py-1"
         >
-          ＋ タスク
+          <IconText icon={AddIcon} size={ICON_SIZE.md}>タスク</IconText>
         </button>
       )}
     </div>
