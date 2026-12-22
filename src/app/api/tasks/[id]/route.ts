@@ -7,6 +7,7 @@ import { syncTaskToGoogle } from "@/lib/gcal";
 import { dispatchWebhooks } from "@/lib/webhook";
 import { backgroundTask } from "@/lib/runtime";
 import { sanitizeRichText } from "@/lib/richText.server";
+import { RICH_TEXT_MAX_INPUT_LENGTH } from "@/lib/richTextConfig";
 import type { Task } from "@/lib/types";
 
 function cleanDuration(v: unknown): number | null {
@@ -32,6 +33,9 @@ export async function PATCH(req: Request, { params }: Params) {
   if (!user) return jsonError("ログインが必要です", 401);
   const { id } = await params;
   const body = await req.json().catch(() => ({}));
+  if (typeof body.note === "string" && body.note.length > RICH_TEXT_MAX_INPUT_LENGTH) {
+    return jsonError("メモが長すぎます", 400);
+  }
 
   let slackNotify: Promise<void> | null = null;
   type Result = "notfound" | "forbidden" | { task: Task; event: "task.update" | "task.complete" | null };

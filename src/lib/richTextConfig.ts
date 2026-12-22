@@ -20,22 +20,23 @@ export const RICH_TEXT_ALLOWED_ATTR = ["href", "target", "rel"] as const;
 /** リンクとして許可するプロトコル。https のみ(http/mailto/tel/javascript: 等は弾く)。 */
 export const RICH_TEXT_ALLOWED_URI_REGEXP = /^https:/i;
 
-// このエディタ/サニタイザーが実際に生成しうるタグ名だけを対象にする(下の looksLikeHtml 参照)。
-const LOOKS_LIKE_HTML_RE = new RegExp(
-  `<\\/?(?:${RICH_TEXT_ALLOWED_TAGS.join("|")})(?:[\\s/>]|$)`,
-  "i"
-);
+/**
+ * メモ・コメント1件として受け付ける生の入力(HTMLタグを含む)の最大文字数。
+ * サニタイズ(DOM構築・走査)の前にこの長さで拒否する。
+ */
+export const RICH_TEXT_MAX_INPUT_LENGTH = 100_000;
+
+// エディタ/サニタイザーの出力は、常にブロック要素で始まり、ブロック要素で終わる。
+const HTML_START_RE = /^\s*<(?:p|ul|ol)(?:\s[^<>]*)?>/i;
+const HTML_END_RE = /<\/(?:p|ul|ol)>\s*$/i;
 
 /**
- * 文字列が(プレーンテキストではなく)HTML タグを含んでいそうかどうか。
- * 既存の保存済みプレーンテキストが「<script> の使い方について」のような
- * タグに似た語句をたまたま含んでいるだけで HTML 扱いされ、エスケープされずに
- * そのままパーサーへ渡ってしまう(内容が消えたり壊れたりする)ことを防ぐため、
- * 任意のタグ名ではなく、このエディタ/サニタイザーが実際に使う既知のタグ名
- * (RICH_TEXT_ALLOWED_TAGS)にマッチする場合のみ HTML とみなす。
+ * 文字列がこのアプリの保存形式(HTML)かどうか。
+ * 「資料は<br>で改行」のような、タグに似た語句を含むだけの既存のプレーンテキストを
+ * HTML扱いすると内容が壊れるため、全体がブロック要素で囲まれている場合のみ HTML とみなす。
  */
 export function looksLikeHtml(raw: string): boolean {
-  return LOOKS_LIKE_HTML_RE.test(raw);
+  return HTML_START_RE.test(raw) && HTML_END_RE.test(raw);
 }
 
 function escapeHtml(text: string): string {
@@ -75,11 +76,12 @@ export function normalizeRichText(raw: string): string {
 function decodeEntities(text: string): string {
   return text
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    // 二重デコードを避けるため &amp; は最後に戻す
+    .replace(/&amp;/g, "&");
 }
 
 /**
@@ -89,6 +91,8 @@ function decodeEntities(text: string): string {
  */
 export function stripTags(html: string): string {
   if (!html) return "";
+  // 既存のプレーンテキストは、タグに似た語句も本文の一部なので取り除かない
+  if (!looksLikeHtml(html)) return html.replace(/\s+/g, " ").trim();
   const noTags = html
     .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ");
@@ -101,6 +105,7 @@ export function stripTags(html: string): string {
  */
 export function htmlToTextLines(html: string): string {
   if (!html) return "";
+  if (!looksLikeHtml(html)) return html.trim();
   const withBreaks = html
     .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")

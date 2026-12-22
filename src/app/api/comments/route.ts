@@ -4,7 +4,8 @@ import { logActivity } from "@/lib/activity";
 import { notifyUserSlack } from "@/lib/slack";
 import { backgroundTask } from "@/lib/runtime";
 import { arrayBufferToBase64 } from "@/lib/base64";
-import { sanitizeRichText, stripTags } from "@/lib/richText.server";
+import { isEmptyRichText, sanitizeRichText, stripTags } from "@/lib/richText.server";
+import { RICH_TEXT_MAX_INPUT_LENGTH } from "@/lib/richTextConfig";
 import type { Attachment } from "@/lib/types";
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -46,10 +47,13 @@ export async function POST(req: Request) {
   // タグや href の途中で切れて壊れたマークアップになりうる。
   // サニタイズ後にテキストとしての文字数で上限を判定する。
   const rawBody = String(form.get("body") ?? "").trim();
+  if (rawBody.length > RICH_TEXT_MAX_INPUT_LENGTH) {
+    return jsonError("コメントは2000文字以内で入力してください", 400);
+  }
   const body = sanitizeRichText(rawBody);
   const files = form.getAll("files").filter((f): f is File => f instanceof File);
 
-  if (!body && files.length === 0) {
+  if (isEmptyRichText(body) && files.length === 0) {
     return jsonError("本文か添付ファイルを入力してください", 400);
   }
   if (stripTags(body).length > 2000) {
@@ -92,7 +96,7 @@ export async function POST(req: Request) {
       taskId,
       workspaceId: task.workspaceId,
       authorId: user.id,
-      body,
+      body: isEmptyRichText(body) ? "" : body,
       attachments,
       createdAt: new Date().toISOString(),
     };

@@ -112,3 +112,42 @@ test("プレーンテキストのみのメモは、これまで通り表示で�
     page.getByText("URLを含まない、ただのメモ")
   ).toBeVisible();
 });
+
+test("タグに似た語句を含むプレーンテキストのメモは、文字のまま表示される", async ({
+  page,
+}) => {
+  await register(page);
+  await addTask(page, "改行の説明");
+  const workspaceId = (await (await page.request.get("/api/workspaces")).json())
+    .workspaces[0].id;
+  const note = "資料は<br>で改行してください";
+  const res = await page.request.post("/api/tasks", {
+    data: { workspaceId, title: "平文メモ", note },
+  });
+  expect(res.ok()).toBe(true);
+
+  await page.reload();
+  await page.getByText("平文メモ").click();
+  await expect(page.getByRole("textbox", { name: "メモ" })).toContainText(note);
+});
+
+test("中身が空のコメントと、長すぎるメモはAPIで拒否される", async ({ page }) => {
+  await register(page);
+  await addTask(page, "入力チェック");
+  const workspaceId = (await (await page.request.get("/api/workspaces")).json())
+    .workspaces[0].id;
+  const tasks = await (
+    await page.request.get(`/api/tasks?workspaceId=${workspaceId}`)
+  ).json();
+  const taskId = tasks.tasks[0].id;
+
+  const empty = await page.request.post("/api/comments", {
+    multipart: { taskId, body: "<p></p>" },
+  });
+  expect(empty.status()).toBe(400);
+
+  const long = await page.request.patch(`/api/tasks/${taskId}`, {
+    data: { note: "a".repeat(100_001) },
+  });
+  expect(long.status()).toBe(400);
+});

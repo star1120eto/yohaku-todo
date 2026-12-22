@@ -3,6 +3,7 @@ import {
   RICH_TEXT_ALLOWED_ATTR,
   RICH_TEXT_ALLOWED_TAGS,
   RICH_TEXT_ALLOWED_URI_REGEXP,
+  looksLikeHtml,
   normalizeRichText,
 } from "./richTextConfig";
 
@@ -117,7 +118,9 @@ export function sanitizeRichText(raw: string): string {
   if (!html) return "";
   const { document } = parseHTML(`<!DOCTYPE html><html><body>${html}</body></html>`);
   sanitizeChildren(document.body as unknown as Element | DocumentFragment);
-  return document.body.innerHTML;
+  const result = document.body.innerHTML;
+  // 許可外タグの展開で裸のテキストが端に残った場合も、保存形式(looksLikeHtml)を保つ
+  return !result || looksLikeHtml(result) ? result : `<p>${result}</p>`;
 }
 
 export { isEmptyRichText, stripTags } from "./richTextConfig";

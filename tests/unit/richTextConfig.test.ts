@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   looksLikeHtml,
   plainTextToHtml,
+  htmlToTextLines,
   normalizeRichText,
   stripTags,
   isEmptyRichText,
@@ -10,7 +11,8 @@ import {
 describe("looksLikeHtml", () => {
   it("HTML タグを含む文字列を検出する", () => {
     expect(looksLikeHtml("<p>hello</p>")).toBe(true);
-    expect(looksLikeHtml('<a href="https://example.com">link</a>')).toBe(true);
+    expect(looksLikeHtml('<p><a href="https://example.com">link</a></p>')).toBe(true);
+    expect(looksLikeHtml("<ul><li><p>a</p></li></ul>")).toBe(true);
   });
 
   it("タグを含まないプレーンテキストは false", () => {
@@ -75,7 +77,7 @@ describe("stripTags / isEmptyRichText", () => {
   });
 
   it("script/style の中身ごと除去する", () => {
-    expect(stripTags("<script>alert(1)</script>本文")).toBe("本文");
+    expect(stripTags("<p><script>alert(1)</script>本文</p>")).toBe("本文");
   });
 
   it("空段落・改行のみのタグは空扱い", () => {
@@ -85,5 +87,29 @@ describe("stripTags / isEmptyRichText", () => {
 
   it("実際の文字が入っていれば空ではない", () => {
     expect(isEmptyRichText("<p>買い物</p>")).toBe(false);
+  });
+});
+
+describe("タグに似た語句を含む既存のプレーンテキスト", () => {
+  const samples = [
+    "資料は<br>で改行してください",
+    "この<p>タグの使い方がわからない",
+    '参考: <a href="https://example.com">リンク</a> を貼っただけ',
+    "<p> は段落タグ",
+    "a &lt; b と <em>強調</em>",
+  ];
+
+  it.each(samples)("HTML扱いせず、内容を保つ: %s", (text) => {
+    expect(looksLikeHtml(text)).toBe(false);
+    expect(stripTags(text)).toBe(text);
+    expect(htmlToTextLines(text)).toBe(text);
+  });
+
+  it("空行や字下げもそのまま残す", () => {
+    expect(htmlToTextLines("一行目\n\n  三行目")).toBe("一行目\n\n  三行目");
+  });
+
+  it("エスケープ済みの実体参照は二重にデコードしない", () => {
+    expect(stripTags("<p>&amp;lt;</p>")).toBe("&lt;");
   });
 });

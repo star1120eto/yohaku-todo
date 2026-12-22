@@ -57,3 +57,14 @@ describe("sanitizeRichText", () => {
     expect(sanitizeRichText("")).toBe("");
   });
 });
+
+describe("sanitizeRichText の保存形式", () => {
+  it("タグに似た語句を含むプレーンテキストはエスケープして保つ", () => {
+    expect(sanitizeRichText("資料は<br>で改行")).toBe("<p>資料は&lt;br&gt;で改行</p>");
+  });
+
+  it("再度サニタイズしても内容が変わらない", () => {
+    const once = sanitizeRichText("<p>a</p><div>b</div><p>c</p>");
+    expect(sanitizeRichText(once)).toBe(once);
+  });
+});
