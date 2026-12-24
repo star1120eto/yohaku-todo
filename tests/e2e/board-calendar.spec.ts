@@ -12,7 +12,7 @@ test.describe("ボード表示のドラッグ&ドロップ", () => {
 
     await addTask(page, "設計を見直す");
 
-    await page.getByRole("button", { name: "＋ セクション" }).click();
+    await page.getByRole("button", { name: "セクション", exact: true }).click();
     await fillAndSubmit(page.getByPlaceholder("セクション名"), "進行中");
     await expect(page.getByRole("button", { name: "進行中" })).toBeVisible();
 

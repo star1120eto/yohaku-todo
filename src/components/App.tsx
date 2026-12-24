@@ -5,6 +5,7 @@ import type { SavedFilter, Section, Task, Template } from "@/lib/types";
 import { DEFAULT_PREFIXES, favoriteKey } from "@/lib/types";
 import { parseTitle } from "@/lib/parse";
 import { matchesQuery } from "@/lib/format";
+import { stripTags } from "@/lib/richTextConfig";
 import { buildTaskTree, type TaskNode } from "@/lib/tree";
 import { parseQuery, matchTask } from "@/lib/filterQuery";
 import {
@@ -33,16 +34,7 @@ import StatsDialog from "./StatsDialog";
 import Notifier from "./Notifier";
 import { applyTheme } from "@/lib/theme";
 import { Field, Modal, PrimaryButton, inputClass } from "./ui";
-import {
-  CalendarMonthIcon,
-  ChevronLeftIcon,
-  CloseIcon,
-  ICON_SIZE,
-  MenuIcon,
-  SearchIcon,
-  ViewKanbanIcon,
-  ViewListIcon,
-} from "./icons";
+import { AddIcon, CalendarMonthIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, ExpandMoreIcon, ICON_SIZE, IconText, MenuIcon, SearchIcon, ViewKanbanIcon, ViewListIcon } from "./icons";
 
 const WS_KEY = "yohaku:workspace";
 const SIDEBAR_KEY = "yohaku:sidebar";
@@ -135,8 +127,10 @@ export default function App() {
   // "/" キーで検索を開く(入力欄フォーカス中は無効)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (target?.isContentEditable) return; // リッチテキストエディタ(メモ・コメント)入力中は無効
       if (e.key === "/") {
         e.preventDefault();
         openSearch();
@@ -261,7 +255,9 @@ export default function App() {
     } else if (filter.type === "tag") {
       list = list.filter((t) => t.tags.includes(filter.tag));
     } else if (filter.type === "search") {
-      list = list.filter((t) => matchesQuery([t.title, t.note, ...t.tags], filter.q));
+      list = list.filter((t) =>
+        matchesQuery([t.title, stripTags(t.note), ...t.tags], filter.q)
+      );
     } else if (filter.type === "mine") {
       list = list.filter((t) => t.assigneeId === user?.id);
     } else if (filter.type === "saved") {
@@ -351,7 +347,7 @@ export default function App() {
   if (isLoading) {
     return (
       <main className="min-h-dvh flex items-center justify-center">
-        <span className="font-serif text-lg tracking-[0.14em] text-ink-faint">よはく</span>
+        <span className="text-lg tracking-[0.14em] text-ink-faint">よはく</span>
       </main>
     );
   }
@@ -571,6 +567,12 @@ export default function App() {
     mutateSettings();
   };
 
+  const reorderFavorites = async (ordered: ResolvedFavorite[]) => {
+    const next = ordered.map((f, i) => ({ type: f.type, ref: f.ref, order: i }));
+    await api("/api/settings", "PUT", { favorites: next });
+    mutateSettings();
+  };
+
   const selectFavorite = (f: ResolvedFavorite) => {
     if (f.type === "folder" && f.workspaceId) {
       if (f.workspaceId !== wsId) setWsId(f.workspaceId);
@@ -607,7 +609,7 @@ export default function App() {
         <button
           onClick={toggleSidebar}
           aria-label="メニューを開く"
-          className="fixed top-3 left-3 z-40 p-2 rounded-lg bg-card/90 border border-line shadow-soft text-ink-soft hover:text-ink backdrop-blur"
+          className="fixed top-3 left-3 z-40 p-2 rounded-lg bg-card/90 border border-line shadow-soft text-ink-soft hover:text-ink backdrop-blur-sm"
         >
           <MenuIcon size={ICON_SIZE.xl} />
         </button>
@@ -678,6 +680,7 @@ export default function App() {
           isFavorite={isFavorite}
           onToggleFavorite={toggleFavorite}
           onSelectFavorite={selectFavorite}
+          onReorderFavorites={reorderFavorites}
           templates={templates}
           onSaveFolderAsTemplate={saveFolderAsTemplate}
           onApplyTemplate={applyTemplate}
@@ -722,7 +725,7 @@ export default function App() {
                   onClick={() => setAddingSection(true)}
                   className="text-xs text-ink-faint hover:text-ink transition-colors"
                 >
-                  ＋ セクション
+                  <IconText icon={AddIcon} size={ICON_SIZE.md}>セクション</IconText>
                 </button>
               )}
               {!searchOpen && (
@@ -904,7 +907,9 @@ export default function App() {
                       onClick={() => setShowCompleted((v) => !v)}
                       className="text-xs text-ink-faint hover:text-ink transition-colors"
                     >
-                      {showCompleted ? "▾" : "▸"} 完了済み（{completed.length}）
+                      <IconText icon={showCompleted ? ExpandMoreIcon : ChevronRightIcon} size={ICON_SIZE.md}>
+                        完了済み（{completed.length}）
+                      </IconText>
                     </button>
                     {showCompleted && (
                       <ul className="mt-2">
@@ -1064,7 +1069,7 @@ function SectionBlock({
           className="text-ink-faint hover:text-ink opacity-0 group-hover:opacity-100 transition-opacity text-xs"
           title="タスクを追加"
         >
-          ＋
+          <AddIcon size={ICON_SIZE.md} />
         </button>
         {onDelete && (
           <button
@@ -1076,7 +1081,7 @@ function SectionBlock({
             className="text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity text-xs"
             title="削除"
           >
-            ×
+            <CloseIcon size={ICON_SIZE.md} />
           </button>
         )}
       </div>

@@ -2,6 +2,8 @@ import { updateDb, newId } from "@/lib/db";
 import { currentUser, canEdit, isMember, jsonError } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { parseTickTickCsv } from "@/lib/importExport";
+import { sanitizeRichText } from "@/lib/richText.server";
+import { RICH_TEXT_MAX_INPUT_LENGTH } from "@/lib/richTextConfig";
 import type { Folder, Section, Task } from "@/lib/types";
 
 // TickTick等からエクスポートしたCSVを取り込み、新規フォルダとして展開する。
@@ -26,6 +28,10 @@ export async function POST(req: Request) {
   const plan = parseTickTickCsv(text);
   if (!plan.tasks.length) {
     return jsonError("インポートできるタスクが見つかりませんでした", 400);
+  }
+
+  if (plan.tasks.some((t) => t.note.length > RICH_TEXT_MAX_INPUT_LENGTH)) {
+    return jsonError("メモが長すぎるタスクがあります", 400);
   }
 
   const now = new Date().toISOString();
@@ -84,7 +90,7 @@ export async function POST(req: Request) {
         sectionId,
         parentId,
         title: item.title,
-        note: item.note,
+        note: sanitizeRichText(item.note),
         completed: false,
         completedAt: null,
         priority: item.priority,

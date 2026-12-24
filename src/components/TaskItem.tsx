@@ -10,15 +10,7 @@ import {
   isOverdue,
 } from "@/lib/format";
 import { PriorityDot, Tag } from "./ui";
-import {
-  ChatBubbleIcon,
-  FlagIcon,
-  ICON_SIZE,
-  IconText,
-  LocationIcon,
-  RepeatIcon,
-  ScheduleIcon,
-} from "./icons";
+import { ChatBubbleIcon, CheckIcon, FlagIcon, ICON_SIZE, IconText, LocationIcon, RepeatIcon, ScheduleIcon } from "./icons";
 
 export default function TaskItem({
   task,
@@ -57,9 +49,7 @@ export default function TaskItem({
         }`}
       >
         {task.completed && (
-          <svg viewBox="0 0 18 18" fill="none" className="text-white">
-            <path d="M5 9.5l2.5 2.5L13 6.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <CheckIcon size={14} className="m-auto text-white" />
         )}
       </button>
 

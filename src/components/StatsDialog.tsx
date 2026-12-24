@@ -62,15 +62,15 @@ export default function StatsDialog({
         <>
           <div className="grid grid-cols-3 gap-3 mb-6">
             <div className="rounded-xl border border-line bg-paper/60 p-3 text-center">
-              <div className="font-serif text-2xl">{stats.todayCount}</div>
+              <div className="text-2xl">{stats.todayCount}</div>
               <div className="text-[11px] text-ink-faint mt-1">今日</div>
             </div>
             <div className="rounded-xl border border-line bg-paper/60 p-3 text-center">
-              <div className="font-serif text-2xl">{stats.weekCount}</div>
+              <div className="text-2xl">{stats.weekCount}</div>
               <div className="text-[11px] text-ink-faint mt-1">今週</div>
             </div>
             <div className="rounded-xl border border-line bg-paper/60 p-3 text-center">
-              <div className="font-serif text-2xl">{stats.streak}</div>
+              <div className="text-2xl">{stats.streak}</div>
               <div className="text-[11px] text-ink-faint mt-1">連続日数</div>
             </div>
           </div>

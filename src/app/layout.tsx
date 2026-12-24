@@ -1,23 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_JP, Zen_Old_Mincho } from "next/font/google";
+import { Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
 
-// 本文: 源ノ角ゴシック JP(= Noto Sans JP)。既定は Regular(400)。
-// (Light(300)は特にダークモードで文字が細く見づらいとの指摘を受け、400に変更した)
-// ロゴの欧文ワードマークのみ落ち着いた明朝を使用。
-const sans = Noto_Sans_JP({
+// 本文・ロゴともに丸ゴシックの Zen Maru Gothic を使う。
+const sans = Zen_Maru_Gothic({
   weight: ["400", "500", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-sans",
-  preload: false,
-});
-
-const serif = Zen_Old_Mincho({
-  weight: ["400", "500", "600"],
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-serif",
+  variable: "--font-zen-maru",
   preload: false,
 });
 
@@ -53,7 +43,7 @@ export default function RootLayout({
   return (
     <html
       lang="ja"
-      className={`${sans.variable} ${serif.variable}`}
+      className={sans.variable}
       suppressHydrationWarning
     >
       <head>

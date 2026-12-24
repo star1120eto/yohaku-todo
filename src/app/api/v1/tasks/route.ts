@@ -4,6 +4,8 @@ import { logActivity } from "@/lib/activity";
 import { syncTaskToGoogle } from "@/lib/gcal";
 import { dispatchWebhooks } from "@/lib/webhook";
 import { backgroundTask } from "@/lib/runtime";
+import { sanitizeRichText } from "@/lib/richText.server";
+import { RICH_TEXT_MAX_INPUT_LENGTH } from "@/lib/richTextConfig";
 import type { Task } from "@/lib/types";
 
 // 外部連携用API。`Authorization: Bearer <トークン>` でのみ認証する(Cookieセッションは使わない)。
@@ -35,6 +37,9 @@ export async function POST(req: Request) {
   const title = String(body.title ?? "").trim();
   const workspaceId = String(body.workspaceId ?? "");
   if (!title) return jsonError("タイトルを入力してください", 400);
+  if (typeof body.note === "string" && body.note.length > RICH_TEXT_MAX_INPUT_LENGTH) {
+    return jsonError("メモが長すぎます", 400);
+  }
 
   const now = new Date().toISOString();
   type Result = "notfound" | "forbidden" | Task;
@@ -49,7 +54,7 @@ export async function POST(req: Request) {
       sectionId: null,
       parentId: null,
       title,
-      note: typeof body.note === "string" ? body.note : "",
+      note: typeof body.note === "string" ? sanitizeRichText(body.note) : "",
       completed: false,
       completedAt: null,
       priority: [0, 1, 2, 3].includes(body.priority) ? body.priority : 0,

@@ -24,6 +24,7 @@ export async function register(page: Page, name?: string) {
   await page.getByPlaceholder(/パスワード/).fill("password123");
   await page.getByRole("button", { name: "アカウントを作成" }).click();
   await expect(page.getByPlaceholder(/タスクを追加/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "プライベート" })).toBeVisible();
   return email;
 }
 
@@ -46,7 +47,7 @@ export async function closeModal(page: Page) {
 export async function createSharedWorkspace(page: Page, name: string) {
   await page.getByTitle("新規作成").click();
   await page.getByPlaceholder("チームA").fill(name);
-  await page.getByRole("button", { name: "作成" }).click();
+  await page.getByRole("button", { name: "作成", exact: true }).click();
   const wsButton = page.getByRole("button", { name, exact: true });
   await expect(wsButton).toBeVisible();
   await wsButton.click();

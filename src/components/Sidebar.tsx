@@ -3,18 +3,7 @@
 import { useRef, useState } from "react";
 import type { Folder, SavedFilter, Template } from "@/lib/types";
 import type { ResolvedFavorite, WorkspaceWithMembers } from "@/hooks/useData";
-import {
-  DescriptionIcon,
-  DownloadIcon,
-  EditIcon,
-  FolderIcon,
-  ICON_SIZE,
-  IconText,
-  LockIcon,
-  SearchIcon,
-  StarIcon,
-  UploadIcon,
-} from "./icons";
+import { AddIcon, BarChartIcon, CloseIcon, DescriptionIcon, DownloadIcon, EditIcon, FolderIcon, ICON_SIZE, IconText, LockIcon, SearchIcon, SettingsIcon, ShareIcon, StarIcon, UploadIcon } from "./icons";
 
 export type Filter =
   | { type: "all" }
@@ -101,6 +90,7 @@ export default function Sidebar({
   isFavorite,
   onToggleFavorite,
   onSelectFavorite,
+  onReorderFavorites,
   templates,
   onSaveFolderAsTemplate,
   onApplyTemplate,
@@ -132,6 +122,7 @@ export default function Sidebar({
   isFavorite: (type: "folder" | "tag" | "filter", ref: string) => boolean;
   onToggleFavorite: (type: "folder" | "tag" | "filter", ref: string) => void;
   onSelectFavorite: (f: ResolvedFavorite) => void;
+  onReorderFavorites: (ordered: ResolvedFavorite[]) => void;
   templates: Template[];
   onSaveFolderAsTemplate: (folderId: string, folderName: string) => void;
   onApplyTemplate: (template: Template) => void;
@@ -143,18 +134,33 @@ export default function Sidebar({
   const [newFolder, setNewFolder] = useState("");
   const importInputRef = useRef<HTMLInputElement>(null);
   const [addingFolder, setAddingFolder] = useState(false);
+  const [draggingFavorite, setDraggingFavorite] = useState<string | null>(null);
   const current = workspaces.find((w) => w.id === currentWorkspaceId);
+
+  const favoriteKeyOf = (f: ResolvedFavorite) => `${f.type}:${f.ref}`;
+
+  const moveFavorite = (draggedKey: string, targetKey: string) => {
+    if (draggedKey === targetKey) return;
+    const fromIndex = favorites.findIndex((f) => favoriteKeyOf(f) === draggedKey);
+    const toIndex = favorites.findIndex((f) => favoriteKeyOf(f) === targetKey);
+    if (fromIndex === -1 || toIndex === -1) return;
+    const next = [...favorites];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
+    onReorderFavorites(next);
+  };
 
   return (
     <div className="flex flex-col h-full">
       <div className="px-3 pt-1 pb-4">
-        <h1 className="font-serif text-2xl tracking-[0.14em] px-3 pb-5">よはく</h1>
+        <h1 className="text-2xl tracking-[0.14em] px-3 pb-5">よはく</h1>
 
         {favorites.length > 0 && (
           <div className="mb-4" data-testid="favorites">
             <div className="text-[11px] text-ink-faint px-3 pb-1.5">お気に入り</div>
-            <ul className="space-y-0.5">
+            <ul className="space-y-0.5" data-testid="favorites-list">
               {favorites.map((f) => {
+                const key = favoriteKeyOf(f);
                 const active =
                   (f.type === "folder" &&
                     filter.type === "folder" &&
@@ -163,7 +169,21 @@ export default function Sidebar({
                   (f.type === "tag" && filter.type === "tag" && filter.tag === f.ref) ||
                   (f.type === "filter" && filter.type === "saved" && filter.filterId === f.ref);
                 return (
-                  <li key={`${f.type}:${f.ref}`}>
+                  <li
+                    key={key}
+                    draggable
+                    onDragStart={() => setDraggingFavorite(key)}
+                    onDragEnd={() => setDraggingFavorite(null)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (draggingFavorite) moveFavorite(draggingFavorite, key);
+                      setDraggingFavorite(null);
+                    }}
+                    className={`cursor-grab active:cursor-grabbing ${
+                      draggingFavorite === key ? "opacity-40" : ""
+                    }`}
+                  >
                     <NavButton active={active} onClick={() => onSelectFavorite(f)}>
                       {f.type === "folder" ? (
                         <IconText icon={FolderIcon} size={ICON_SIZE.lg} truncate>
@@ -190,7 +210,7 @@ export default function Sidebar({
         <div className="text-[11px] text-ink-faint px-3 pb-1.5 flex items-center justify-between">
           <span>ワークスペース</span>
           <span className="flex gap-2">
-            <button onClick={onCreateWorkspace} className="hover:text-ink" title="新規作成">＋</button>
+            <button onClick={onCreateWorkspace} className="hover:text-ink" title="新規作成"><AddIcon size={ICON_SIZE.lg} /></button>
             <button onClick={onJoinWorkspace} className="hover:text-ink" title="招待コードで参加">参加</button>
           </span>
         </div>
@@ -207,12 +227,7 @@ export default function Sidebar({
                       title="共有"
                       className="px-2 text-ink-faint hover:text-accent opacity-0 group-hover:opacity-100 transition-opacity"
                     >
-                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                        <circle cx="4" cy="8" r="2" stroke="currentColor" strokeWidth="1.3" />
-                        <circle cx="12" cy="4" r="2" stroke="currentColor" strokeWidth="1.3" />
-                        <circle cx="12" cy="12" r="2" stroke="currentColor" strokeWidth="1.3" />
-                        <path d="M5.8 7.1l4.4-2.2M5.8 8.9l4.4 2.2" stroke="currentColor" strokeWidth="1.3" />
-                      </svg>
+                      <ShareIcon size={ICON_SIZE.lg} />
                     </button>
                   ) : undefined
                 }
@@ -276,7 +291,7 @@ export default function Sidebar({
             >
               <UploadIcon size={ICON_SIZE.md} />
             </button>
-            <button onClick={() => setAddingFolder(true)} className="hover:text-ink" title="フォルダを追加">＋</button>
+            <button onClick={() => setAddingFolder(true)} className="hover:text-ink" title="フォルダを追加"><AddIcon size={ICON_SIZE.lg} /></button>
           </span>
           <input
             ref={importInputRef}
@@ -326,7 +341,7 @@ export default function Sidebar({
                       className="px-2 text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity"
                       title="削除"
                     >
-                      ×
+                      <CloseIcon size={ICON_SIZE.lg} />
                     </button>
                   </span>
                 }
@@ -364,7 +379,7 @@ export default function Sidebar({
       <div className="px-3 pb-4">
         <div className="text-[11px] text-ink-faint px-3 pb-1.5 flex items-center justify-between">
           <span>フィルター</span>
-          <button onClick={onCreateFilter} className="hover:text-ink" title="フィルターを作成">＋</button>
+          <button onClick={onCreateFilter} className="hover:text-ink" title="フィルターを作成"><AddIcon size={ICON_SIZE.lg} /></button>
         </div>
         <ul className="space-y-0.5">
           {savedFilters.map((f) => (
@@ -394,7 +409,7 @@ export default function Sidebar({
                       className="px-1.5 text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity"
                       title="削除"
                     >
-                      ×
+                      <CloseIcon size={ICON_SIZE.lg} />
                     </button>
                   </span>
                 }
@@ -435,7 +450,7 @@ export default function Sidebar({
                         className="px-1.5 text-ink-faint hover:text-danger opacity-0 group-hover:opacity-100 transition-opacity"
                         title="削除"
                       >
-                        ×
+                        <CloseIcon size={ICON_SIZE.lg} />
                       </button>
                     </span>
                   }
@@ -492,21 +507,14 @@ export default function Sidebar({
           onClick={onOpenStats}
           className="flex items-center gap-2 px-3 py-1.5 text-sm text-ink-faint hover:text-ink transition-colors"
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-            <rect x="2.5" y="9" width="2.5" height="4.5" rx="0.5" fill="currentColor" />
-            <rect x="6.75" y="5" width="2.5" height="8.5" rx="0.5" fill="currentColor" />
-            <rect x="11" y="7" width="2.5" height="6.5" rx="0.5" fill="currentColor" />
-          </svg>
+          <BarChartIcon size={ICON_SIZE.xl} />
           ふりかえり
         </button>
         <button
           onClick={onOpenSettings}
           className="flex items-center gap-2 px-3 py-1.5 text-sm text-ink-faint hover:text-ink transition-colors"
         >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-            <circle cx="8" cy="8" r="2.2" stroke="currentColor" strokeWidth="1.3" />
-            <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-          </svg>
+          <SettingsIcon size={ICON_SIZE.xl} />
           設定
         </button>
         {current && (

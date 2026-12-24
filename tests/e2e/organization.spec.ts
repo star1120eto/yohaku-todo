@@ -90,7 +90,7 @@ test.describe("セクションとボード表示", () => {
     // セクションは(空のフォルダには何も表示されない仕様のため)先にタスクを1件追加してから作る
     await addTask(page, "画面設計をする");
 
-    await page.getByRole("button", { name: "＋ セクション" }).click();
+    await page.getByRole("button", { name: "セクション", exact: true }).click();
     const sectionName = "設計";
     await fillAndSubmit(page.getByPlaceholder("セクション名"), sectionName);
     await expect(page.getByRole("button", { name: sectionName })).toBeVisible();
@@ -100,7 +100,7 @@ test.describe("セクションとボード表示", () => {
     await expect(page.getByText("画面設計をする")).toBeVisible();
 
     // ボードのカラムからタスクを追加できる
-    await page.getByRole("button", { name: "＋ タスク" }).first().click();
+    await page.getByRole("button", { name: "タスク", exact: true }).first().click();
     await fillAndSubmit(page.getByPlaceholder("タスクを追加").last(), "APIを実装する");
     await expect(page.getByText("APIを実装する")).toBeVisible();
 
