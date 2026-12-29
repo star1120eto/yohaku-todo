@@ -243,7 +243,7 @@ export function parseTitle(
 
       const tokenDate = head ? parseDate(head, now) : null;
       const sched = head && !tokenDate ? matchSchedule(head) : null;
-      if (tokenDate || sched || (tokenTime && !head)) {
+      if (tokenDate || sched || (tokenTime && !head && !split![2])) {
         if (tokenDate) date = tokenDate;
         if (sched?.repeat) repeat = sched.repeat;
         if (sched && sched.weekday !== null) weekday = sched.weekday;
