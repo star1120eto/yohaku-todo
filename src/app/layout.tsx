@@ -31,6 +31,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  viewportFit: "cover", // ノッチのある端末で env(safe-area-inset-*) を使う
 };
 
 export default function RootLayout({

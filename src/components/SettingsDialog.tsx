@@ -6,6 +6,7 @@ import { WEBHOOK_EVENTS } from "@/lib/types";
 import { api } from "@/hooks/useData";
 import { applyTheme } from "@/lib/theme";
 import { Field, GhostButton, Modal, PrimaryButton, inputClass } from "./ui";
+import DeleteAccount from "./DeleteAccount";
 import { CheckIcon, ICON_SIZE } from "./icons";
 
 interface GcalStatus {
@@ -483,6 +484,7 @@ export default function SettingsDialog({
           <PrimaryButton onClick={save} disabled={busy}>保存</PrimaryButton>
         </div>
       </div>
+      <DeleteAccount />
     </Modal>
   );
 }

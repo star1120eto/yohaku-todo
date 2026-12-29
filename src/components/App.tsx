@@ -609,7 +609,7 @@ export default function App() {
         <button
           onClick={toggleSidebar}
           aria-label="メニューを開く"
-          className="fixed top-3 left-3 z-40 p-2 rounded-lg bg-card/90 border border-line shadow-soft text-ink-soft hover:text-ink backdrop-blur-sm"
+          className="fixed top-[calc(0.75rem+env(safe-area-inset-top))] left-3 z-40 p-2 rounded-lg bg-card/90 border border-line shadow-soft text-ink-soft hover:text-ink backdrop-blur-sm"
         >
           <MenuIcon size={ICON_SIZE.xl} />
         </button>
@@ -617,14 +617,14 @@ export default function App() {
 
       {/* サイドバー(画面の左端に固定。開閉可能) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-paper border-r border-line overflow-y-auto pt-6 transition-transform duration-200 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-paper border-r border-line overflow-y-auto pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[env(safe-area-inset-bottom)] transition-transform duration-200 ${
           sidebarOpen ? "translate-x-0 shadow-pop lg:shadow-none" : "-translate-x-full"
         }`}
       >
         <button
           onClick={toggleSidebar}
           aria-label="メニューを閉じる"
-          className="absolute top-4 right-3 p-1 text-ink-faint hover:text-ink"
+          className="absolute top-[calc(1rem+env(safe-area-inset-top))] right-3 p-1 text-ink-faint hover:text-ink"
         >
           <ChevronLeftIcon size={ICON_SIZE.xl} />
         </button>
@@ -699,7 +699,7 @@ export default function App() {
 
       {/* メイン */}
       <main
-        className={`min-w-0 px-5 sm:px-10 pt-16 lg:pt-10 pb-24 transition-[padding] duration-200 ${
+        className={`min-w-0 px-5 sm:px-10 pt-[calc(4rem+env(safe-area-inset-top))] lg:pt-10 pb-[calc(6rem+env(safe-area-inset-bottom))] transition-[padding] duration-200 ${
           sidebarOpen ? "lg:pl-72" : "lg:pl-0"
         }`}
       >
