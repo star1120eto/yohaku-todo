@@ -7,6 +7,7 @@ import { api } from "@/hooks/useData";
 import { applyTheme } from "@/lib/theme";
 import { Field, GhostButton, Modal, PrimaryButton, inputClass } from "./ui";
 import DeleteAccount from "./DeleteAccount";
+import { deviceNotificationPermission, isNativeApp, requestDeviceNotificationPermission } from "@/lib/native";
 import { CheckIcon, ICON_SIZE } from "./icons";
 
 interface GcalStatus {
@@ -75,6 +76,7 @@ export default function SettingsDialog({
   const [notifState, setNotifState] = useState(
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
+  const notifLabel = isNativeApp() ? "端末の通知" : "ブラウザ通知";
   const [gcal, setGcal] = useState<GcalStatus | null>(null);
   const [calendarId, setCalendarId] = useState("primary");
   const [gcalMsg, setGcalMsg] = useState("");
@@ -174,7 +176,18 @@ export default function SettingsDialog({
     loadWebhooks();
   };
 
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    deviceNotificationPermission().then((p) =>
+      setNotifState(p === "prompt-with-rationale" || p === "prompt" ? "default" : (p as NotificationPermission))
+    ).catch(() => setNotifState("default"));
+  }, []);
+
   const requestNotification = async () => {
+    if (isNativeApp()) {
+      setNotifState((await requestDeviceNotificationPermission()) as NotificationPermission);
+      return;
+    }
     if (typeof Notification === "undefined") return;
     const result = await Notification.requestPermission();
     setNotifState(result);
@@ -263,13 +276,15 @@ export default function SettingsDialog({
       <div className="mb-4">
         {notifState === "granted" ? (
           <p className="inline-flex items-center gap-1 text-sm text-accent">
-            ブラウザ通知は許可されています <CheckIcon size={ICON_SIZE.lg} />
+            {notifLabel}は許可されています <CheckIcon size={ICON_SIZE.lg} />
           </p>
-        ) : notifState === "unsupported" ? (
-          <p className="text-sm text-ink-faint">このブラウザは通知に対応していません</p>
+        ) : notifState === "unsupported" || (isNativeApp() && notifState === "denied") ? (
+          <p className="text-sm text-ink-faint">
+            {isNativeApp() ? "端末の設定アプリから通知を許可してください" : "このブラウザは通知に対応していません"}
+          </p>
         ) : (
           <button onClick={requestNotification} className="text-sm text-accent hover:underline">
-            ブラウザ通知を許可する
+            {notifLabel}を許可する
           </button>
         )}
         <p className="text-[11px] text-ink-faint mt-1.5 leading-5">
@@ -342,6 +357,11 @@ export default function SettingsDialog({
                 連携を解除
               </button>
             </>
+          ) : isNativeApp() ? (
+            // Google はアプリ内の画面でのログインを許可していない
+            <p className="text-[11px] text-ink-faint leading-5">
+              Googleカレンダー連携は、ブラウザ版の設定画面から行ってください。連携後はアプリで作ったタスクも同期されます。
+            </p>
           ) : (
             <>
               <p className="text-[11px] text-ink-faint mb-3 leading-5">

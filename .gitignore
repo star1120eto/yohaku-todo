@@ -28,10 +28,6 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# capacitor native projects (generated)
-/ios/
-/android/
-
 # cloudflare (opennextjs-cloudflare / wrangler)
 /.open-next/
 /.wrangler/

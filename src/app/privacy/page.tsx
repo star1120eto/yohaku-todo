@@ -37,7 +37,8 @@ const SECTIONS: [string, string[]][] = [
 
 export default function Privacy() {
   return (
-    <main className="max-w-2xl mx-auto px-6 py-12 text-sm leading-7">
+    <main className="max-w-2xl mx-auto px-6 pt-[calc(3rem+env(safe-area-inset-top))] pb-12 text-sm leading-7">
+      <Link href="/" className="inline-block mb-6 text-ink-faint hover:underline">アプリに戻る</Link>
       <h1 className="text-2xl mb-8">プライバシーポリシー</h1>
       {SECTIONS.map(([title, items]) => (
         <section key={title} className="mb-6">

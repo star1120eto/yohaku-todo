@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export default function Support() {
   const email = process.env.SUPPORT_EMAIL;
   return (
-    <main className="max-w-2xl mx-auto px-6 py-12 text-sm leading-7">
+    <main className="max-w-2xl mx-auto px-6 pt-[calc(3rem+env(safe-area-inset-top))] pb-12 text-sm leading-7">
+      <Link href="/" className="inline-block mb-6 text-ink-faint hover:underline">アプリに戻る</Link>
       <h1 className="text-2xl mb-6">サポート</h1>
       <p className="mb-4">
         {email ? (

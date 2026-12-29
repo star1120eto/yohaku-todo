@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Task } from "@/lib/types";
+import { isNativeApp, notifyNow, syncDeviceNotifications } from "@/lib/native";
 import { distanceMeters } from "@/lib/format";
 
 // 期日通知・繰り返し通知・位置情報通知をブラウザ上で担う。
@@ -9,6 +10,8 @@ import { distanceMeters } from "@/lib/format";
 // 繰り返しタスクは完了時にサーバー側で期日が次回へ進むため、組が変わって再び通知される。
 
 function notify(title: string, body: string) {
+  // アプリでは期日・締切は端末に予約済みなので、ここでは出さない
+  if (isNativeApp()) return;
   if (typeof Notification === "undefined") return;
   if (Notification.permission !== "granted") return;
   try {
@@ -30,7 +33,9 @@ function sendSlack(text: string) {
 export default function Notifier({
   tasks,
   slackEnabled,
+  workspaceId,
 }: {
+  workspaceId: string | null;
   tasks: Task[];
   slackEnabled: boolean;
 }) {
@@ -38,6 +43,12 @@ export default function Notifier({
   tasksRef.current = tasks;
   const slackRef = useRef(slackEnabled);
   slackRef.current = slackEnabled;
+
+  // アプリを閉じていても届くよう、端末に通知を予約する
+  useEffect(() => {
+    if (!isNativeApp() || !workspaceId) return;
+    syncDeviceNotifications(workspaceId, tasks).catch(() => {});
+  }, [tasks, workspaceId]);
 
   // 期日(+事前リマインダー)・締切の通知 (20秒間隔でチェック)
   useEffect(() => {
@@ -111,7 +122,8 @@ export default function Notifier({
             if (!localStorage.getItem(key)) {
               localStorage.setItem(key, "1");
               const msg = `「${t.location.label || "指定の場所"}」の近くです: ${t.title}`;
-              notify("よはく", msg);
+              if (isNativeApp()) notifyNow(msg).catch(() => {});
+              else notify("よはく", msg);
               if (slackRef.current) sendSlack(`📍 ${msg}`);
             }
           } else if (d > t.location.radius * 1.5) {

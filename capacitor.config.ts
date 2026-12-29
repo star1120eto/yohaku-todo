@@ -1,15 +1,19 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-// iOS / Android アプリは、この Web アプリをネイティブシェルで包んで配信する。
-// 開発時は server.url をローカル開発サーバーに、
-// 本番ではデプロイ先 URL に向けて `npx cap sync` する。
+// iOS / Android アプリは、デプロイ済みの Web アプリをネイティブシェルで表示する。
+// Web に加えた機能はそのままアプリにも反映される。接続先は `cap sync` のときに
+// 環境変数 CAP_SERVER_URL で指定する(公開リポジトリには書かない)。
+const url = process.env.CAP_SERVER_URL;
+
 const config: CapacitorConfig = {
   appId: "me.yohaku.todo",
   appName: "よはく",
-  webDir: "public",
+  webDir: "native/www",
+  backgroundColor: "#f5f3f0",
   server: {
-    url: process.env.CAP_SERVER_URL || "https://yohaku-todo.example.com",
+    url,
     cleartext: false,
+    errorPath: "index.html",
   },
 };
 

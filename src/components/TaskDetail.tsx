@@ -7,6 +7,7 @@ import { api } from "@/hooks/useData";
 import { Field, GhostButton, Modal, PrimaryButton, inputClass } from "./ui";
 import Calendar from "./Calendar";
 import { RichTextEditor, RichTextViewer } from "./RichTextEditor";
+import { isNativeApp, shareFile } from "@/lib/native";
 import { ArrowUpwardIcon, AttachFileIcon, ChevronRightIcon, CloseIcon, EditIcon, ExpandMoreIcon, ICON_SIZE, IconText, LocationIcon, OpenInNewIcon } from "./icons";
 
 interface GeoResult {
@@ -800,6 +801,14 @@ export default function TaskDetail({
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-block"
+                      onClick={(e) => {
+                        if (!isNativeApp()) return;
+                        // 外部ブラウザにはログイン情報が無いため、アプリ内で取得して共有する
+                        e.preventDefault();
+                        shareFile(`/api/files/${c.id}/${a.id}`, a.name).catch((err) =>
+                          alert(err.message)
+                        );
+                      }}
                     >
                       {a.mime.startsWith("image/") ? (
                         <img
