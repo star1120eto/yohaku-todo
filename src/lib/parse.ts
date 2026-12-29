@@ -41,33 +41,124 @@ const NTH_WORDS: Record<string, number> = {
 
 const DEFAULT_HOUR = 9;
 
-// 「毎週土曜5時」「毎月第一金曜10時」「土曜日」などを 1 トークンから読み取る
+// 「毎週」「毎月第一金曜」「土曜日」などの繰り返し・曜日(時刻は先に切り離す)
 const SCHEDULE_RE =
-  /^(毎日|毎週|毎月)?(第[一二三四五1-5]|最終|最後)?([日月火水木金土]曜日?)?(?:(\d{1,2}):(\d{2})|(\d{1,2})時(?:(\d{1,2})分)?)?$/;
+  /^(毎日|毎週|毎月)?(第[一二三四五1-5]|最終|最後)?([日月火水木金土]曜日?)?$/;
 
 interface Schedule {
   repeat: Exclude<Repeat, null> | null;
   weekday: number | null;
   weekOfMonth: number | null;
-  time: { h: number; min: number } | null;
 }
 
 function matchSchedule(token: string): Schedule | null {
   const m = token.match(SCHEDULE_RE);
   if (!m) return null;
-  const [, rep, nth, wd, h1, m1, h2, m2] = m;
-  if (!rep && !nth && !wd && h1 === undefined && h2 === undefined) return null;
+  const [, rep, nth, wd] = m;
+  if (!rep && !nth && !wd) return null;
   return {
     repeat: rep ? REPEAT_WORDS[rep] : null,
     weekday: wd ? WEEKDAY_INDEX[wd[0]] : null,
     weekOfMonth: nth ? NTH_WORDS[nth] : null,
-    time:
-      h1 !== undefined
-        ? { h: +h1, min: +m1 }
-        : h2 !== undefined
-          ? { h: +h2, min: m2 ? +m2 : 0 }
-          : null,
   };
+}
+
+interface Time {
+  h: number;
+  min: number;
+}
+
+// 15:00 / 15時 / 15時30分 / 午後3時半
+const TIME_PATTERN = "(?:午前|午後)?\\d{1,2}(?::\\d{2}|時(?:半|\\d{1,2}分)?)";
+const TRAILING_TIME_RE = new RegExp(`^(.*?)(の?)(${TIME_PATTERN})$`);
+
+function parseTime(word: string): Time | null {
+  const m = word.match(/^(午前|午後)?(\d{1,2})(?::(\d{2})|時(半|(\d{1,2})分)?)$/);
+  if (!m) return null;
+  const [, half, hour, colonMin, suffix, kanjiMin] = m;
+  let h = Number(hour);
+  const min = suffix === "半" ? 30 : Number(colonMin ?? kanjiMin ?? 0);
+  if (half) {
+    if (h > 12) return null;
+    h = (h % 12) + (half === "午後" ? 12 : 0);
+  }
+  return h <= 23 && min <= 59 ? { h, min } : null;
+}
+
+type Ymd = { y: number; m: number; d: number };
+
+/** 実在する日付だけを返す(2月30日などは null)。 */
+function ymd(y: number, m: number, d: number): Ymd | null {
+  const date = new Date(y, m - 1, d);
+  return date.getMonth() === m - 1 && date.getDate() === d ? { y, m, d } : null;
+}
+
+const toYmd = (d: Date): Ymd => ({ y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() });
+
+function addDays(now: Date, days: number): Ymd {
+  return toYmd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
+}
+
+/** 月を足す。行き先の月に同じ日が無ければ月末に丸める。 */
+function addMonths(now: Date, months: number): Ymd {
+  const last = new Date(now.getFullYear(), now.getMonth() + months + 1, 0);
+  return { ...toYmd(last), d: Math.min(now.getDate(), last.getDate()) };
+}
+
+/** 月曜始まりで、weeks 週後の weekday の日付。 */
+function weekdayInWeek(now: Date, weeks: number, weekday: number): Ymd {
+  const monday = now.getDate() - ((now.getDay() + 6) % 7);
+  return toYmd(
+    new Date(now.getFullYear(), now.getMonth(), monday + weeks * 7 + ((weekday + 6) % 7))
+  );
+}
+
+const RELATIVE_DAYS: Record<string, number> = { "今日": 0, "明日": 1, "明後日": 2 };
+const WEEK_OFFSETS: Record<string, number> = { "今週": 0, "来週": 1, "再来週": 2 };
+
+/** 1語で日付が決まる表現を読み取る(NFKC 正規化済みの語を渡す)。 */
+function parseDate(word: string, now: Date): Ymd | null {
+  let m: RegExpMatchArray | null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (word in RELATIVE_DAYS) return addDays(now, RELATIVE_DAYS[word]);
+
+  if ((m = word.match(/^(\d{1,3})(日|週間)後$/))) {
+    return addDays(now, Number(m[1]) * (m[2] === "週間" ? 7 : 1));
+  }
+  if ((m = word.match(/^(\d{1,2})[ヶか箇カヵケ]月後$/))) return addMonths(now, Number(m[1]));
+
+  if ((m = word.match(/^(今週|来週|再来週)の?([日月火水木金土])曜日?$/))) {
+    return weekdayInWeek(now, WEEK_OFFSETS[m[1]], WEEKDAY_INDEX[m[2]]);
+  }
+
+  // 2026-06-15 / 2026/6/15 / 2026年6月15日
+  if (
+    (m = word.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/)) ||
+    (m = word.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日(?:\([日月火水木金土]\))?$/))
+  ) {
+    return ymd(Number(m[1]), Number(m[2]), Number(m[3]));
+  }
+  // 6/15 / 6月15日(金) — 過ぎた日付は来年
+  if (
+    (m = word.match(/^(\d{1,2})\/(\d{1,2})$/)) ||
+    (m = word.match(/^(\d{1,2})月(\d{1,2})日(?:\([日月火水木金土]\))?$/))
+  ) {
+    const [month, day] = [Number(m[1]), Number(m[2])];
+    const thisYear = ymd(now.getFullYear(), month, day);
+    if (thisYear && new Date(thisYear.y, month - 1, day) >= today) return thisYear;
+    return ymd(now.getFullYear() + 1, month, day);
+  }
+  // 25日 — 今月の分が過ぎていれば、その日がある次の月
+  if ((m = word.match(/^(\d{1,2})日$/))) {
+    const day = Number(m[1]);
+    for (let i = day >= now.getDate() ? 0 : 1; i <= 2; i++) {
+      const first = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      const found = ymd(first.getFullYear(), first.getMonth() + 1, day);
+      if (found) return found;
+    }
+  }
+  return null;
 }
 
 function escapeRe(s: string) {
@@ -89,9 +180,9 @@ export function parseTitle(
   let repeat: Repeat = null;
   const matched: string[] = [];
 
-  let date: { y: number; m: number; d: number } | null = null;
-  let time: { h: number; min: number } | null = null;
-  let dayOffset: number | null = null;
+  let date: Ymd | null = null;
+  let time: Time | null = null;
+  let weekOffset: number | null = null; // 「来週」「再来週」単独指定
   let weekday: number | null = null;
   let weekOfMonth: number | null = null;
   let durationMinutes: number | null = null;
@@ -123,52 +214,41 @@ export function parseTitle(
     }
 
     if (prefixes.parseDates) {
-      const lower = token.toLowerCase();
+      // 日本語入力の全角数字・記号にも対応する(タイトルは元の表記のまま残す)
+      const word = token.normalize("NFKC");
 
-      if (REPEAT_WORDS[lower] && /^[a-z]+$/i.test(token)) {
+      if (REPEAT_WORDS[word.toLowerCase()] && /^[a-z]+$/i.test(word)) {
         // 英語の daily/weekly/monthly(日本語の 毎週 等は matchSchedule で処理)
-        repeat = REPEAT_WORDS[lower];
+        repeat = REPEAT_WORDS[word.toLowerCase()];
         matched.push(token);
         continue;
       }
-      if (token === "今日") { dayOffset = 0; matched.push(token); continue; }
-      if (token === "明日") { dayOffset = 1; matched.push(token); continue; }
-      if (token === "明後日") { dayOffset = 2; matched.push(token); continue; }
-      if (token === "来週") { dayOffset = 7; matched.push(token); continue; }
-
-      // 繰り返し・曜日・第N週・時刻のまとまり(毎週土曜5時 など)
-      const sched = matchSchedule(token);
-      if (sched) {
-        if (sched.repeat) repeat = sched.repeat;
-        if (sched.weekday !== null) weekday = sched.weekday;
-        if (sched.weekOfMonth !== null) weekOfMonth = sched.weekOfMonth;
-        if (sched.time) time = sched.time;
+      if (word === "来週" || word === "再来週") {
+        weekOffset = WEEK_OFFSETS[word];
         matched.push(token);
         continue;
       }
 
       // 30分 / 2時間 / 2時間30分 → 所要時間
-      if ((m = token.match(DURATION_RE)) && (m[1] || m[2])) {
+      if ((m = word.match(DURATION_RE)) && (m[1] || m[2])) {
         durationMinutes = (m[1] ? +m[1] * 60 : 0) + (m[2] ? +m[2] : 0);
         matched.push(token);
         continue;
       }
 
-      // 2026-06-15 / 2026/6/15
-      if ((m = token.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/))) {
-        date = { y: +m[1], m: +m[2], d: +m[3] };
-        matched.push(token);
-        continue;
-      }
-      // 6/15
-      if ((m = token.match(/^(\d{1,2})\/(\d{1,2})$/))) {
-        date = { y: now.getFullYear(), m: +m[1], d: +m[2] };
-        matched.push(token);
-        continue;
-      }
-      // 15:00
-      if ((m = token.match(/^(\d{1,2}):(\d{2})$/))) {
-        time = { h: +m[1], min: +m[2] };
+      // 「明日15時」「金曜の午後3時」のように末尾に時刻が付く場合は切り離して読む
+      const split = word.match(TRAILING_TIME_RE);
+      const tokenTime = split ? parseTime(split[3]) : null;
+      const head = tokenTime ? split![1] : word;
+
+      const tokenDate = head ? parseDate(head, now) : null;
+      const sched = head && !tokenDate ? matchSchedule(head) : null;
+      if (tokenDate || sched || (tokenTime && !head)) {
+        if (tokenDate) date = tokenDate;
+        if (sched?.repeat) repeat = sched.repeat;
+        if (sched && sched.weekday !== null) weekday = sched.weekday;
+        if (sched && sched.weekOfMonth !== null) weekOfMonth = sched.weekOfMonth;
+        if (tokenTime) time = tokenTime;
         matched.push(token);
         continue;
       }
@@ -182,19 +262,17 @@ export function parseTitle(
     repeat = "monthly-weekday";
   }
 
+  if (weekOffset !== null && !date) {
+    if (weekday !== null && !repeat) date = weekdayInWeek(now, weekOffset, weekday);
+    else date = addDays(now, weekOffset * 7);
+  }
+
   let dueAt: Date | null = null;
-  if (date || dayOffset !== null || weekday !== null || time) {
+  if (date || weekday !== null || time) {
     let d = new Date(now);
     d.setSeconds(0, 0);
     if (date) {
       d.setFullYear(date.y, date.m - 1, date.d);
-      if (!time && d < now && date.y === now.getFullYear()) {
-        const sameDay =
-          d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
-        if (!sameDay) d.setFullYear(d.getFullYear() + 1);
-      }
-    } else if (dayOffset !== null) {
-      d.setDate(d.getDate() + dayOffset);
     } else if (weekday !== null && repeat === "monthly-weekday") {
       // 第N◯曜: 今月分が過ぎていれば翌月へ
       const hour = time ? time.h : DEFAULT_HOUR;
@@ -219,7 +297,7 @@ export function parseTitle(
     if (repeat !== "monthly-weekday") {
       if (time) {
         d.setHours(time.h, time.min, 0, 0);
-        if (!date && dayOffset === null && weekday === null && d <= now) {
+        if (!date && weekday === null && d <= now) {
           d.setDate(d.getDate() + 1);
         }
       } else {

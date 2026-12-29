@@ -5,7 +5,8 @@ import { parseTitle } from "@/lib/parse";
 import { DEFAULT_PREFIXES, PRIORITY_LABELS, type ParsePrefixes } from "@/lib/types";
 import { formatDue, formatDuration, formatRepeat } from "@/lib/format";
 import { PriorityDot, Tag } from "./ui";
-import { AddIcon, ArrowForwardIcon, FolderIcon, ICON_SIZE, IconText, ScheduleIcon } from "./icons";
+import DueQuickPicker from "./DueQuickPicker";
+import { AddIcon, ArrowForwardIcon, CalendarMonthIcon, FolderIcon, ICON_SIZE, IconText, ScheduleIcon } from "./icons";
 
 export default function Composer({
   prefixes,
@@ -16,6 +17,7 @@ export default function Composer({
 }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const p = prefixes ?? DEFAULT_PREFIXES;
 
   const parsed = useMemo(
@@ -30,6 +32,7 @@ export default function Composer({
     try {
       await onSubmit(value);
       setValue("");
+      setPicking(false);
     } finally {
       setBusy(false);
     }
@@ -52,7 +55,20 @@ export default function Composer({
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
+        {p.parseDates && (
+          <button
+            type="button"
+            onClick={() => setPicking((v) => !v)}
+            aria-label="日時を指定"
+            aria-expanded={picking}
+            title="日時を指定"
+            className="shrink-0 text-ink-faint hover:text-ink transition-colors"
+          >
+            <CalendarMonthIcon size={ICON_SIZE.xl} />
+          </button>
+        )}
       </div>
+      {picking && <DueQuickPicker value={value} onChange={setValue} />}
       {parsed &&
         (parsed.dueAt ||
           parsed.priority > 0 ||
