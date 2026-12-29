@@ -104,6 +104,10 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
             </PrimaryButton>
           </div>
         </form>
+        <p className="mt-8 flex justify-center gap-4 text-xs text-ink-faint">
+          <a href="/privacy" className="hover:underline">プライバシーポリシー</a>
+          <a href="/support" className="hover:underline">サポート</a>
+        </p>
       </div>
     </main>
   );
