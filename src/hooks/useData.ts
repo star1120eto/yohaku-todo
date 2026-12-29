@@ -80,7 +80,7 @@ export function useTasks(workspaceId: string | null) {
     fetcher,
     { refreshInterval: 15000 } // 共有ワークスペースの変更を拾う
   );
-  return { tasks: data?.tasks ?? [], commentCounts: data?.commentCounts ?? {}, mutate };
+  return { tasks: data?.tasks ?? [], loaded: !!data, commentCounts: data?.commentCounts ?? {}, mutate };
 }
 
 export interface ResolvedFavorite {

@@ -33,6 +33,7 @@ import MonthView from "./MonthView";
 import StatsDialog from "./StatsDialog";
 import Notifier from "./Notifier";
 import { applyTheme } from "@/lib/theme";
+import { cancelDeviceNotifications, isNativeApp, shareFile } from "@/lib/native";
 import { Field, Modal, PrimaryButton, inputClass } from "./ui";
 import { AddIcon, CalendarMonthIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, ExpandMoreIcon, ICON_SIZE, IconText, MenuIcon, SearchIcon, ViewKanbanIcon, ViewListIcon } from "./icons";
 
@@ -72,7 +73,7 @@ export default function App() {
   const { workspaces, mutate: mutateWs } = useWorkspaces(!!user);
   const [wsId, setWsId] = useState<string | null>(null);
   const { folders, mutate: mutateFolders } = useFolders(wsId);
-  const { tasks, commentCounts, mutate: mutateTasks } = useTasks(wsId);
+  const { tasks, loaded: tasksLoaded, commentCounts, mutate: mutateTasks } = useTasks(wsId);
   const {
     settings,
     resolvedFavorites,
@@ -539,11 +540,17 @@ export default function App() {
   };
 
   const exportFolderCsv = (folderId: string) => {
+    const url = `/api/export/csv?folderId=${encodeURIComponent(folderId)}`;
+    if (isNativeApp()) {
+      const name = folders.find((f) => f.id === folderId)?.name ?? "tasks";
+      shareFile(url, `${name}.csv`).catch((e) => alert(e.message));
+      return;
+    }
     // サーバーの Content-Disposition ヘッダーでファイル名・ダウンロード扱いを制御するため、
     // fetch+Blob は使わずエンドポイントへ直接遷移する。失敗時に現在のページを失わないよう
     // 新しいタブで開く。
     const a = document.createElement("a");
-    a.href = `/api/export/csv?folderId=${encodeURIComponent(folderId)}`;
+    a.href = url;
     a.target = "_blank";
     a.rel = "noopener";
     document.body.appendChild(a);
@@ -602,7 +609,11 @@ export default function App() {
 
   return (
     <div className="min-h-dvh">
-      <Notifier tasks={tasks} slackEnabled={settings?.slack?.enabled ?? false} />
+      <Notifier
+        workspaceId={tasksLoaded ? wsId : null}
+        tasks={tasks}
+        slackEnabled={settings?.slack?.enabled ?? false}
+      />
 
       {/* メニューを開くボタン(閉じているとき・全サイズ共通) */}
       {!sidebarOpen && (
@@ -979,6 +990,7 @@ export default function App() {
           workspaceName={currentWs?.name}
           onSaved={() => mutateSettings()}
           onLogout={async () => {
+            await cancelDeviceNotifications().catch(() => {});
             await api("/api/auth", "DELETE");
             localStorage.removeItem(WS_KEY);
             location.reload();

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/hooks/useData";
+import { cancelDeviceNotifications } from "@/lib/native";
 import { inputClass } from "./ui";
 
 export default function DeleteAccount() {
@@ -16,6 +17,7 @@ export default function DeleteAccount() {
     setError("");
     try {
       await api("/api/account", "DELETE", { password });
+      await cancelDeviceNotifications().catch(() => {});
       localStorage.clear();
       location.replace("/");
     } catch (err) {

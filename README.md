@@ -226,18 +226,15 @@ npm run cf:preview   # ビルドして wrangler でプレビュー起動
 
 ## iOS / Android アプリ (Capacitor)
 
-Web アプリをネイティブシェルで包む構成です。デプロイ済みの URL を `CAP_SERVER_URL` に指定して同期します。
+デプロイ済みの Web アプリをネイティブシェルで表示し、端末の予約通知と共有保存を追加しています。
+ビルドは GitHub Actions の **Mobile apps** を手動実行します。ストア提出の手順と掲載情報は
+[docs/store/README.md](docs/store/README.md) を参照してください。
 
 ```bash
-npm install @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
-npx cap add ios
-npx cap add android
 CAP_SERVER_URL=https://your-deploy-url npx cap sync
 npx cap open ios      # Xcode (macOS が必要)
 npx cap open android  # Android Studio
 ```
-
-ネイティブのプッシュ通知・ジオフェンスへ拡張する場合は `@capacitor/push-notifications` / `@capacitor/geolocation` を追加してください。
 
 ## アーキテクチャ
 

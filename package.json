@@ -22,6 +22,12 @@
     "cf:d1:migrate:remote": "wrangler d1 execute yohaku-todo-db --remote --file=./schema.sql"
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/share": "^8.0.4",
     "@tiptap/extension-placeholder": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
@@ -35,6 +41,7 @@
     "swr": "^2.5.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@cloudflare/workers-types": "^5.20261217.1",
     "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.66.1",
