@@ -962,7 +962,8 @@ export default function App() {
           onTasksChanged={mutateTasks}
           onSave={async (patch) => {
             await api(`/api/tasks/${openTask.id}`, "PATCH", patch);
-            mutateTasks();
+            // 閉じてすぐ開き直しても保存後の内容になるよう、再取得を待つ
+            await mutateTasks();
           }}
           onDelete={async () => {
             await api(`/api/tasks/${openTask.id}`, "DELETE");

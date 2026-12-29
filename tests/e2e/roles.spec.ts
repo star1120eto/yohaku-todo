@@ -120,10 +120,13 @@ test.describe("ロールの実効性(サーバー側の権限強制)", () => {
     await page.getByTitle("共有").click();
     const shareDialog = page.getByRole("dialog", { name: `「${wsName}」を共有` });
     await expect(shareDialog.getByText(viewerName)).toBeVisible();
+    // ロール変更の保存が終わる前に閲覧者の操作を確かめないようにする
+    const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().includes("/api/workspaces/"));
     await shareDialog
       .locator("li", { hasText: viewerName })
       .getByRole("combobox")
       .selectOption("viewer");
+    await saved;
     await page.keyboard.press("Escape");
 
     const wsId = folder.workspaceId;
