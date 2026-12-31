@@ -36,8 +36,8 @@ base64 < upload.keystore   # この出力を ANDROID_KEYSTORE_BASE64 に登録
 
 ### iOS
 
-Apple Developer Program(年額)に登録し、App Store Connect でアプリ(Bundle ID `me.yohaku.todo`)を作成します。
-App Store Connect → ユーザーとアクセス → 統合 → API キーを「App Manager」権限で発行し、
+Apple Developer Program(年額)に登録し、Identifiers で Bundle ID `me.yohaku.todo` を登録してから、App Store Connect でアプリを作成します。
+App Store Connect → ユーザーとアクセス → 統合 → API キーを「Admin」権限で発行し(配布用の署名をクラウドで行うために必要)、
 `ASC_KEY_ID` `ASC_ISSUER_ID` `ASC_KEY_P8_BASE64`(`base64 < AuthKey_XXXX.p8`)`APPLE_TEAM_ID` を登録します。
 
 ## 4. 掲載情報
