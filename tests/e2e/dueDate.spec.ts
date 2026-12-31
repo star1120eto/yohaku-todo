@@ -1,6 +1,11 @@
 import { test, expect } from "@playwright/test";
 import { register } from "./helpers";
 
+// 「今日」「明日」の表示は実行日で変わるため、ブラウザの時刻を水曜の午前に固定する
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-06-17T10:00:00"));
+});
+
 test("入力欄の「日時を指定」で曜日と時刻を選んでタスクを作れる", async ({ page }) => {
   await register(page);
   const input = page.getByPlaceholder(/タスクを追加/);
